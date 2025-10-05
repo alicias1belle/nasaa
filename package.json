@@ -1,0 +1,17 @@
+{
+  "name": "kazakhstan-urban-planning",
+  "version": "1.0.0",
+  "description": "NASA Earth observation data-driven urban planning for Kazakhstan",
+  "main": "index.html",
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "dev": "python -m http.server 8000"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4",
+    "chart.js": "^4.4.0"
+  },
+  "keywords": ["nasa", "earth-observation", "urban-planning", "kazakhstan", "climate"],
+  "author": "Urban Planning Team",
+  "license": "MIT"
+}

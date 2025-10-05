@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kazakhstan Urban Planning - NASA Earth Observation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="nasa-data.js"></script>
+    <script src="nasa-api-integration.js"></script>
+    <script src="forecast-system.js"></script>
+    <script src="suitability-index.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Left Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>🌍 Kazakhstan Urban Planning</h1>
+                <p>NASA Earth Observation Platform</p>
+            </div>
+            
+            <div class="search-section">
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    
+                <input type="text" placeholder="Search cities, coordinates..." class="search-input">
+                </div>
+            </div>
+
+            <div class="datasets-section">
+                <h3>🗺️ Maps & Data</h3>
+                <div class="dataset-list">
+                    <div class="dataset-item active" data-map="national">
+                        <div class="dataset-info">
+                           
+                            <span class="dataset-name">National Map</span>
+                            <span class="dataset-desc">Environmental Issues</span>
+                        </div>
+             
+                        
+                    </div>
+                   
+                    <div class="dataset-item" data-map="climate">
+                        <div class="dataset-info">
+                        
+                            <span class="dataset-name">Climate Forecasts</span>
+                            <span class="dataset-desc">5-Year Trends</span>
+                        </div>
+                     
+                         
+                    </div>
+                </div>
+            </div>
+
+            <div class="environmental-issues">
+                <h3>⚠️ Environmental Issues</h3>
+                <div class="issue-list">
+                    <div class="issue-item drought">
+                        <span class="issue-icon">🌵</span>
+                        <span class="issue-name">Drought</span>
+                        <span class="issue-severity high">High</span>
+                    </div>
+                    <div class="issue-item fire">
+                        <span class="issue-icon">🔥</span>
+                        <span class="issue-name">Fires</span>
+                        <span class="issue-severity critical">Critical</span>
+                    </div>
+                    <div class="issue-item pollution">
+                        <span class="issue-icon">🏭</span>
+
+                        <span class="issue-name">Pollution</span>
+                        <span class="issue-severity moderate">Moderate</span>
+                    </div>
+                    <div class="issue-item flooding">
+                        <span class="issue-icon">🌊</span>
+    
+                        <span class="issue-name">Flooding</span>
+                        <span class="issue-severity moderate">Moderate</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="nasa-sources">
+                <h3>🛰️ NASA Sources</h3>
+                <div class="source-list">
+                    <div class="source-item" onclick="toggleNASALayer('power')">
+                        <span class="source-name">NASA POWER</span>
+                        <span class="source-type">Climate Data</span>
+                    </div>
+                    <div class="source-item" onclick="toggleNASALayer('ndvi')">
+                        <span class="source-name">GIBS NDVI</span>
+                        <span class="source-type">Vegetation</span>
+                    </div>
+                    <div class="source-item" onclick="toggleNASALayer('fires')">
+                        <span class="source-name">GIBS Fire Hotspots</span>
+                        <span class="source-type">Fire Detection</span>
+                    </div>
+                    <div class="source-item" onclick="toggleNASALayer('truecolor')">
+                        <span class="source-name">GIBS True Color</span>
+                        <span class="source-type">Satellite Imagery</span>
+                    </div>
+                    <div class="source-item" onclick="toggleNASALayer('aod')">
+                        <span class="source-name">GIBS AOD</span>
+                        <span class="source-type">Air Quality</span>
+                    </div>
+                    <div class="source-item" onclick="toggleNASALayer('population')">
+                        <span class="source-name">SEDAC Population</span>
+                        <span class="source-type">Demographics</span>
+                    </div>
+                </div>
+            </div>
+
+           
+
+            <div class="forecast-section">
+                <button class="forecast-btn" onclick="showForecastPanel()">
+                    <span class="btn-icon">🔮</span>
+                    Climate Forecast & Analysis
+                </button>
+            </div>
+
+            <div class="suitability-section">
+                <button class="suitability-toggle-btn" onclick="toggleSuitabilityPanel()">
+                    <span class="btn-icon">🎯</span>
+                    Suitability Analysis
+                </button>
+                
+                <div class="suitability-controls" id="suitabilityControls" style="display: none;">
+                    <p class="section-desc">Click on the map for analysis</p>
+                    
+                    <div class="object-type-selector">
+                        <label>Object Type:</label>
+                        <select id="objectTypeSelect" class="object-select">
+                            <option value="residential">🏘️ Residential Complex</option>
+                            <option value="school">🏫 School</option>
+                            <option value="hospital">🏥 Hospital</option>
+                            <option value="factory">🏭 Factory</option>
+                            <option value="business">🏢 Business Center</option>
+                            <option value="park">🌳 Park</option>
+                        </select>
+                    </div>
+
+                    <div class="analysis-mode">
+                        <button class="mode-btn active" onclick="setAnalysisMode('single')" id="singleModeBtn">
+                            📍 Single Point
+                        </button>
+                        <button class="mode-btn" onclick="setAnalysisMode('compare')" id="compareModeBtn">
+                            📊 Comparison (2 points)
+                        </button>
+                    </div>
+
+                    <div class="selected-points" id="selectedPointsList" style="display: none;">
+                        <h4>Selected Points:</h4>
+                        <div id="pointsContainer"></div>
+                        <button class="analyze-btn" onclick="analyzeSelectedPoints()" disabled id="compareAnalyzeBtn">
+                            Compare Points (select 2)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Map Display -->
+            <div class="map-display">
+                <div class="map-container">
+                    <div class="map-loading" id="mapLoading">
+                        <div class="loading-spinner"></div>
+                        <p>Loading Kazakhstan map...</p>
+                    </div>
+                    <div id="mainMap" class="map" style="display: none;"></div>
+                </div>
+                
+                <!-- Map Controls -->
+                <div class="map-controls">
+                    
+                    <div class="control-buttons">
+                        <button class="control-btn zoom-in" title="Zoom In">
+                            <span>+</span>
+                        </button>
+                        <button class="control-btn zoom-out" title="Zoom Out">
+                            <span>-</span>
+                        </button>
+                        <button class="control-btn fullscreen" title="Fullscreen">
+                            <span>⛶</span>
+                        </button>
+                        <button class="control-btn download" title="Download">
+                            <span>⬇</span>
+                        </button>
+                    </div>
+                    
+                    <div class="mini-map">
+                        <div class="mini-map-content">
+                            <div class="view-indicator"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Powered by NASA Earth Observation Data | Urban Planning for Sustainable Development</p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+    
+    <script>
+// Advanced Forecast System Integration
+const API_KEY = "NA9lWpDYyFg3ZLHFvqFr1YocML5P7iEP4pnJCPb5";
+let forecastSystem;
+let almatyForecast;
+let astanaForecast;
+let currentCity = 'almaty';
+let comparisonMode = false;
+
+// Suitability Analysis System
+let suitabilityAnalyzer;
+let analysisMode = 'single'; // 'single' or 'compare'
+let selectedPoints = [];
+let analysisMarkers = [];
+
+// City coordinates
+const CITIES = {
+    almaty: { lat: 43.2389, lon: 76.8897, name: 'Almaty' },
+    astana: { lat: 51.1694, lon: 71.4491, name: 'Astana' }
+};
+
+// Initialize forecast system
+async function initializeForecastSystem() {
+    forecastSystem = new ForecastSystem(API_KEY);
+    
+    try {
+        showLoadingIndicator('Loading Almaty data...');
+        almatyForecast = await forecastSystem.generateComprehensiveForecast(
+            CITIES.almaty.lat, 
+            CITIES.almaty.lon, 
+            CITIES.almaty.name
+        );
+        
+        showLoadingIndicator('Loading Astana data...');
+        astanaForecast = await forecastSystem.generateComprehensiveForecast(
+            CITIES.astana.lat, 
+            CITIES.astana.lon, 
+            CITIES.astana.name
+        );
+        
+        hideLoadingIndicator();
+        console.log('Forecast data loaded for both cities');
+    } catch (error) {
+        console.error('Error initializing forecast:', error);
+        hideLoadingIndicator();
+        showErrorMessage('Unable to load forecast data. Please check your connection.');
+    }
+}
+
+// Show forecast panel (triggered by button)
+function showForecastPanel() {
+    if (!almatyForecast || !astanaForecast) {
+        showErrorMessage('Forecast data is still loading. Please wait...');
+        return;
+    }
+    
+    if (comparisonMode) {
+        displayComparisonResults(almatyForecast, astanaForecast);
+    } else {
+        const forecast = currentCity === 'almaty' ? almatyForecast : astanaForecast;
+        displayForecastResults(forecast);
+        visualizeOnMap(forecast);
+    }
+}
+
+// Toggle comparison mode
+function toggleComparisonMode() {
+    comparisonMode = !comparisonMode;
+    const btn = document.querySelector('.comparison-btn');
+    if (comparisonMode) {
+        btn.innerHTML = '<span class="btn-icon">📊</span> Disable Comparison Mode';
+        btn.style.background = '#27ae60';
+    } else {
+        btn.innerHTML = '<span class="btn-icon">📊</span> Enable Comparison Mode';
+        btn.style.background = '#1e3a8a';
+    }
+}
+
+// Display comparison results
+function displayComparisonResults(forecast1, forecast2) {
+    // Remove existing panel
+    const existingPanel = document.querySelector('.forecast-panel');
+    if (existingPanel) existingPanel.remove();
+    
+    const panel = document.createElement('div');
+    panel.className = 'forecast-panel';
+    panel.innerHTML = `
+        <div class="forecast-header">
+            <h2>📊 City Comparison: ${forecast1.cityName} vs ${forecast2.cityName}</h2>
+            <button class="close-btn" onclick="closeForecastPanel()">✕</button>
+        </div>
+        
+        <div class="forecast-content">
+            <!-- Comparison Summary -->
+            <div class="forecast-section">
+                <h3>🎯 Key Differences</h3>
+                <div class="comparison-grid">
+                    <div class="comparison-card">
+                        <h4>${forecast1.cityName}</h4>
+                        <p><strong>Temperature Trend:</strong> ${forecast1.summary.temperatureTrend}</p>
+                        <p><strong>Precipitation Trend:</strong> ${forecast1.summary.precipitationTrend}</p>
+                        <p><strong>Primary Risk:</strong> <span class="risk-${forecast1.summary.primaryRisk.toLowerCase()}">${forecast1.summary.primaryRisk}</span></p>
+                        <p><strong>Outlook:</strong> ${forecast1.summary.overallOutlook}</p>
+                    </div>
+                    <div class="comparison-card">
+                        <h4>${forecast2.cityName}</h4>
+                        <p><strong>Temperature Trend:</strong> ${forecast2.summary.temperatureTrend}</p>
+                        <p><strong>Precipitation Trend:</strong> ${forecast2.summary.precipitationTrend}</p>
+                        <p><strong>Primary Risk:</strong> <span class="risk-${forecast2.summary.primaryRisk.toLowerCase()}">${forecast2.summary.primaryRisk}</span></p>
+                        <p><strong>Outlook:</strong> ${forecast2.summary.overallOutlook}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Risk Comparison -->
+            <div class="forecast-section">
+                <h3>⚠️ Risk Comparison</h3>
+                <div class="comparison-risks">
+                    <table class="comparison-table">
+                        <thead>
+                            <tr>
+                                <th>Risk Type</th>
+                                <th>${forecast1.cityName}</th>
+                                <th>${forecast2.cityName}</th>
+                                <th>Winner</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>🌵 Drought</td>
+                                <td>${forecast1.currentRisks.drought.riskScore}/100</td>
+                                <td>${forecast2.currentRisks.drought.riskScore}/100</td>
+                                <td>${forecast1.currentRisks.drought.riskScore < forecast2.currentRisks.drought.riskScore ? forecast1.cityName : forecast2.cityName}</td>
+                            </tr>
+                            <tr>
+                                <td>🌊 Flood</td>
+                                <td>${forecast1.currentRisks.flood.riskScore}/100</td>
+                                <td>${forecast2.currentRisks.flood.riskScore}/100</td>
+                                <td>${forecast1.currentRisks.flood.riskScore < forecast2.currentRisks.flood.riskScore ? forecast1.cityName : forecast2.cityName}</td>
+                            </tr>
+                            <tr>
+                                <td>🔥 Wildfire</td>
+                                <td>${forecast1.currentRisks.wildfire.riskScore}/100</td>
+                                <td>${forecast2.currentRisks.wildfire.riskScore}/100</td>
+                                <td>${forecast1.currentRisks.wildfire.riskScore < forecast2.currentRisks.wildfire.riskScore ? forecast1.cityName : forecast2.cityName}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Environmental Issues Comparison -->
+            <div class="forecast-section">
+                <h3>🌿 Environmental Issues</h3>
+                <div class="comparison-grid">
+                    <div class="comparison-card">
+                        <h4>${forecast1.cityName} (${forecast1.environmentalIssues.length} issues)</h4>
+                        ${forecast1.environmentalIssues.map(issue => `
+                            <div class="issue-badge issue-${issue.type}">${getIssueIcon(issue.type)} ${issue.description}</div>
+                        `).join('')}
+                    </div>
+                    <div class="comparison-card">
+                        <h4>${forecast2.cityName} (${forecast2.environmentalIssues.length} issues)</h4>
+                        ${forecast2.environmentalIssues.map(issue => `
+                            <div class="issue-badge issue-${issue.type}">${getIssueIcon(issue.type)} ${issue.description}</div>
+                        `).join('')}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Comparison -->
+            <div class="forecast-section">
+                <h3>📈 5-Year Forecast Comparison</h3>
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <canvas id="comparisonTempChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="comparisonPrecipChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recommendations -->
+            <div class="forecast-section">
+                <h3>💡 Recommendations</h3>
+                <div class="comparison-grid">
+                    <div class="comparison-card">
+                        <h4>${forecast1.cityName}</h4>
+                        <ul>
+                            ${forecast1.summary.keyActions.map(action => `<li>${action}</li>`).join('')}
+                        </ul>
+                    </div>
+                    <div class="comparison-card">
+                        <h4>${forecast2.cityName}</h4>
+                        <ul>
+                            ${forecast2.summary.keyActions.map(action => `<li>${action}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(panel);
+    
+    // Create comparison charts
+    setTimeout(() => {
+        createComparisonCharts(forecast1, forecast2);
+    }, 100);
+}
+
+// Get issue icon
+function getIssueIcon(type) {
+    const icons = {
+        'water-pollution': '💧',
+        'air-pollution': '🏭',
+        'soil-degradation': '🌱',
+        'terrain-risk': '⛰️',
+        'groundwater-depletion': '💦',
+        'biodiversity-loss': '🦋'
+    };
+    return icons[type] || '⚠️';
+}
+
+// Create comparison charts
+function createComparisonCharts(forecast1, forecast2) {
+    // Temperature comparison
+    const tempCtx = document.getElementById('comparisonTempChart');
+    if (tempCtx) {
+        new Chart(tempCtx, {
+            type: 'line',
+            data: {
+                labels: forecast1.forecast.temperature.map(f => f.year),
+                datasets: [{
+                    label: `${forecast1.cityName} Temperature (°C)`,
+                    data: forecast1.forecast.temperature.map(f => f.temperature),
+                    borderColor: '#e74c3c',
+                    backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                    tension: 0.4
+                }, {
+                    label: `${forecast2.cityName} Temperature (°C)`,
+                    data: forecast2.forecast.temperature.map(f => f.temperature),
+                    borderColor: '#3498db',
+                    backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Temperature Forecast Comparison',
+                        color: '#ffffff'
+                    },
+                    legend: { labels: { color: '#ffffff' } }
+                },
+                scales: {
+                    y: { ticks: { color: '#ffffff' }, grid: { color: 'rgba(255, 255, 255, 0.1)' } },
+                    x: { ticks: { color: '#ffffff' }, grid: { color: 'rgba(255, 255, 255, 0.1)' } }
+                }
+            }
+        });
+    }
+    
+    // Precipitation comparison
+    const precipCtx = document.getElementById('comparisonPrecipChart');
+    if (precipCtx) {
+        new Chart(precipCtx, {
+            type: 'bar',
+            data: {
+                labels: forecast1.forecast.precipitation.map(f => f.year),
+                datasets: [{
+                    label: `${forecast1.cityName} Precipitation (mm)`,
+                    data: forecast1.forecast.precipitation.map(f => f.precipitation),
+                    backgroundColor: 'rgba(231, 76, 60, 0.8)',
+                    borderColor: '#e74c3c',
+                    borderWidth: 1
+                }, {
+                    label: `${forecast2.cityName} Precipitation (mm)`,
+                    data: forecast2.forecast.precipitation.map(f => f.precipitation),
+                    backgroundColor: 'rgba(52, 152, 219, 0.8)',
+                    borderColor: '#3498db',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Precipitation Forecast Comparison',
+                        color: '#ffffff'
+                    },
+                    legend: { labels: { color: '#ffffff' } }
+                },
+                scales: {
+                    y: { ticks: { color: '#ffffff' }, grid: { color: 'rgba(255, 255, 255, 0.1)' } },
+                    x: { ticks: { color: '#ffffff' }, grid: { color: 'rgba(255, 255, 255, 0.1)' } }
+                }
+            }
+        });
+    }
+}
+
+// Display forecast results
+function displayForecastResults(forecast) {
+    // Remove existing panel
+    const existingPanel = document.querySelector('.forecast-panel');
+    if (existingPanel) existingPanel.remove();
+    
+    // Create main forecast panel
+    const forecastPanel = document.createElement('div');
+    forecastPanel.className = 'forecast-panel';
+    forecastPanel.innerHTML = `
+        <div class="forecast-header">
+            <h2>🌍 5-Year Climate Forecast & Strategic Plan - ${forecast.cityName}</h2>
+            <div class="header-controls">
+                <button class="city-switch-btn" onclick="switchCity('${forecast.cityName === 'Almaty' ? 'astana' : 'almaty'}')">
+                    Switch to ${forecast.cityName === 'Almaty' ? 'Astana' : 'Almaty'}
+                </button>
+                <button class="close-btn" onclick="closeForecastPanel()">✕</button>
+            </div>
+        </div>
+        
+        <div class="forecast-content">
+            <!-- Summary Section -->
+            <div class="forecast-section summary-section">
+                <h3>📊 Executive Summary</h3>
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <span class="summary-label">Temperature Trend:</span>
+                        <span class="summary-value">${forecast.summary.temperatureTrend}</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Precipitation Trend:</span>
+                        <span class="summary-value">${forecast.summary.precipitationTrend}</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Primary Risk:</span>
+                        <span class="summary-value risk-${forecast.summary.primaryRisk.toLowerCase()}">${forecast.summary.primaryRisk}</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Overall Outlook:</span>
+                        <span class="summary-value">${forecast.summary.overallOutlook}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Risks Section -->
+            <div class="forecast-section risks-section">
+                <h3>⚠️ Current Risk Assessment</h3>
+                <div class="risks-grid">
+                    ${createRiskCard('Drought', forecast.currentRisks.drought)}
+                    ${createRiskCard('Flood', forecast.currentRisks.flood)}
+                    ${createRiskCard('Wildfire', forecast.currentRisks.wildfire)}
+                </div>
+            </div>
+
+            <!-- 5-Year Forecast Charts -->
+            <div class="forecast-section charts-section">
+                <h3>📈 5-Year Projections</h3>
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <canvas id="tempForecastChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="precipForecastChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Environmental Issues -->
+            ${forecast.environmentalIssues && forecast.environmentalIssues.length > 0 ? `
+            <div class="forecast-section environmental-section">
+                <h3>🌿 Environmental Issues Detected</h3>
+                <div class="environmental-grid">
+                    ${forecast.environmentalIssues.map(issue => createEnvironmentalIssueCard(issue)).join('')}
+                </div>
+            </div>
+            ` : ''}
+
+            <!-- Unsuitable Zones -->
+            ${forecast.unsuitableZones.length > 0 ? `
+            <div class="forecast-section zones-section">
+                <h3>🚫 Unsuitable Development Zones</h3>
+                <div class="zones-list">
+                    ${forecast.unsuitableZones.map(zone => createZoneCard(zone)).join('')}
+                </div>
+            </div>
+            ` : ''}
+
+            <!-- Infrastructure Plan -->
+            <div class="forecast-section infrastructure-section">
+                <h3>🏗️ Strategic Infrastructure Recommendations</h3>
+                <div class="infrastructure-tabs">
+                    <button class="infra-tab active" onclick="showInfraTab('all')">All</button>
+                    <button class="infra-tab" onclick="showInfraTab('hospitals')">🏥 Hospitals</button>
+                    <button class="infra-tab" onclick="showInfraTab('fireStations')">🚒 Fire Stations</button>
+                    <button class="infra-tab" onclick="showInfraTab('waterReservoirs')">💧 Reservoirs</button>
+                    <button class="infra-tab" onclick="showInfraTab('parks')">🌳 Parks</button>
+                    <button class="infra-tab" onclick="showInfraTab('drainageChannels')">🌊 Drainage</button>
+                </div>
+                <div class="infrastructure-content" id="infraContent">
+                    ${createInfrastructureContent(forecast.infrastructurePlan)}
+                </div>
+            </div>
+
+            <!-- Key Actions -->
+            <div class="forecast-section actions-section">
+                <h3>✅ Key Actions Required</h3>
+                <ul class="actions-list">
+                    ${forecast.summary.keyActions.map(action => `<li>${action}</li>`).join('')}
+                </ul>
+            </div>
+
+            <!-- Methodology Explanation -->
+            <div class="forecast-section methodology-section">
+                <h3>🔬 Methodology</h3>
+                <div class="methodology-content">
+                    <p><strong>How we calculate predictions:</strong></p>
+                    <ul>
+                        <li><strong>Temperature & Precipitation:</strong> Linear regression on 5 years of historical NASA POWER data to project trends for the next 5 years.</li>
+                        <li><strong>Drought Risk:</strong> Compare last 30 days precipitation to 5-year historical median. If ratio < 0.4 and temp > 25°C → high risk.</li>
+                        <li><strong>Flood Risk:</strong> If 3-day precipitation > 60mm or 7-day > 100mm → high flood risk.</li>
+                        <li><strong>Unsuitable Zones:</strong> Combine temperature, precipitation, and risk factors to identify areas unsuitable for development.</li>
+                        <li><strong>Infrastructure Placement:</strong> Optimize based on terrain, roads, population density, and climate risks.</li>
+                    </ul>
+                    <p class="methodology-note">💡 <em>We analyze historical patterns to make data-driven decisions, unlike traditional planning that often ignores climate data.</em></p>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(forecastPanel);
+    
+    // Create charts
+    setTimeout(() => {
+        createForecastCharts(forecast);
+    }, 100);
+}
+
+// Create risk card
+function createRiskCard(type, risk) {
+    const icons = { Drought: '🌵', Flood: '🌊', Wildfire: '🔥' };
+    const colors = {
+        critical: '#e74c3c',
+        high: '#f39c12',
+        moderate: '#f1c40f',
+        low: '#27ae60'
+    };
+    
+    return `
+        <div class="risk-card" style="border-left: 4px solid ${colors[risk.riskLevel]}">
+            <div class="risk-header">
+                <span class="risk-icon">${icons[type]}</span>
+                <span class="risk-title">${type}</span>
+            </div>
+            <div class="risk-score" style="color: ${colors[risk.riskLevel]}">
+                ${risk.riskScore}/100
+            </div>
+            <div class="risk-level">
+                Level: <strong>${risk.riskLevel.toUpperCase()}</strong>
+            </div>
+            <div class="risk-recommendations">
+                <strong>Actions:</strong>
+                <ul>
+                    ${risk.recommendations.slice(0, 3).map(rec => `<li>${rec}</li>`).join('')}
+                </ul>
+            </div>
+        </div>
+    `;
+}
+
+// Create environmental issue card
+function createEnvironmentalIssueCard(issue) {
+    const icons = {
+        'water-pollution': '💧',
+        'air-pollution': '🏭',
+        'soil-degradation': '🌱',
+        'terrain-risk': '⛰️',
+        'groundwater-depletion': '💦',
+        'biodiversity-loss': '🦋'
+    };
+    
+    const colors = {
+        critical: '#e74c3c',
+        high: '#f39c12',
+        moderate: '#f1c40f',
+        low: '#27ae60'
+    };
+    
+    return `
+        <div class="environmental-card" style="border-left: 4px solid ${colors[issue.severity]}">
+            <div class="env-header">
+                <span class="env-icon">${icons[issue.type] || '⚠️'}</span>
+                <span class="env-title">${issue.description}</span>
+                <span class="env-severity severity-${issue.severity}">${issue.severity}</span>
+            </div>
+            <p class="env-source"><strong>Source:</strong> ${issue.source}</p>
+            <p class="env-impact"><strong>Impact:</strong> ${issue.impact}</p>
+            <div class="env-recommendations">
+                <strong>Recommendations:</strong>
+                <ul>
+                    ${issue.recommendations.map(r => `<li>${r}</li>`).join('')}
+                </ul>
+            </div>
+        </div>
+    `;
+}
+
+// Create zone card
+function createZoneCard(zone) {
+    const icons = {
+        'drought-prone': '🌵',
+        'flood-prone': '🌊',
+        'wildfire-prone': '🔥',
+        'extreme-climate': '⚠️'
+    };
+    
+    return `
+        <div class="zone-card">
+            <div class="zone-header">
+                <span class="zone-icon">${icons[zone.type]}</span>
+                <span class="zone-type">${zone.type.replace('-', ' ').toUpperCase()}</span>
+                <span class="zone-severity severity-${zone.severity}">${zone.severity}</span>
+            </div>
+            <p class="zone-reason"><strong>Reason:</strong> ${zone.reason}</p>
+            <div class="zone-restrictions">
+                <strong>Restrictions:</strong>
+                <ul>
+                    ${zone.restrictions.map(r => `<li>${r}</li>`).join('')}
+                </ul>
+            </div>
+            <div class="zone-recommendations">
+                <strong>Recommendations:</strong>
+                <ul>
+                    ${zone.recommendations.map(r => `<li>${r}</li>`).join('')}
+                </ul>
+            </div>
+        </div>
+    `;
+}
+
+// Create infrastructure content
+function createInfrastructureContent(plan) {
+    let html = '';
+    
+    for (const [category, items] of Object.entries(plan)) {
+        if (items.length > 0) {
+            const icons = {
+                hospitals: '🏥',
+                factories: '🏭',
+                fireStations: '🚒',
+                waterReservoirs: '💧',
+                parks: '🌳',
+                drainageChannels: '🌊'
+            };
+            
+            html += `
+                <div class="infra-category" data-category="${category}">
+                    <h4>${icons[category]} ${category.replace(/([A-Z])/g, ' $1').trim()}</h4>
+                    ${items.map(item => `
+                        <div class="infra-item">
+                            <div class="infra-priority priority-${item.priority}">${item.priority}</div>
+                            <div class="infra-details">
+                                <p><strong>Location:</strong> ${item.location}</p>
+                                <p><strong>Reason:</strong> ${item.reason}</p>
+                                ${item.capacity ? `<p><strong>Capacity:</strong> ${item.capacity}</p>` : ''}
+                                ${item.size ? `<p><strong>Size:</strong> ${item.size}</p>` : ''}
+                                ${item.length ? `<p><strong>Length:</strong> ${item.length}</p>` : ''}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+    }
+    
+    return html;
+}
+
+// Create forecast charts
+function createForecastCharts(forecast) {
+    // Temperature forecast chart
+    const tempCtx = document.getElementById('tempForecastChart');
+    if (tempCtx) {
+        new Chart(tempCtx, {
+            type: 'line',
+            data: {
+                labels: forecast.forecast.temperature.map(f => f.year),
+                datasets: [{
+                    label: 'Predicted Temperature (°C)',
+                    data: forecast.forecast.temperature.map(f => f.temperature),
+                    borderColor: '#e74c3c',
+                    backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Temperature Forecast (Linear Regression)',
+                        color: '#ffffff'
+                    },
+                    legend: {
+                        labels: { color: '#ffffff' }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        ticks: { color: '#ffffff' },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                    },
+                    x: {
+                        ticks: { color: '#ffffff' },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Precipitation forecast chart
+    const precipCtx = document.getElementById('precipForecastChart');
+    if (precipCtx) {
+        new Chart(precipCtx, {
+            type: 'bar',
+            data: {
+                labels: forecast.forecast.precipitation.map(f => f.year),
+                datasets: [{
+                    label: 'Predicted Annual Precipitation (mm)',
+                    data: forecast.forecast.precipitation.map(f => f.precipitation),
+                    backgroundColor: 'rgba(52, 152, 219, 0.8)',
+                    borderColor: '#3498db',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Precipitation Forecast (Linear Regression)',
+                        color: '#ffffff'
+                    },
+                    legend: {
+                        labels: { color: '#ffffff' }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color: '#ffffff' },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                    },
+                    x: {
+                        ticks: { color: '#ffffff' },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                    }
+                }
+            }
+        });
+    }
+}
+
+// Switch city
+function switchCity(city) {
+    currentCity = city;
+    closeForecastPanel();
+    showForecastPanel();
+}
+
+// Visualize on map
+function visualizeOnMap(forecast) {
+    if (!mainMap) return;
+    
+    // Clear existing markers
+    mainMap.eachLayer(layer => {
+        if (layer instanceof L.Marker || layer instanceof L.Polyline) {
+            if (!layer._url) { // Don't remove tile layers
+                mainMap.removeLayer(layer);
+            }
+        }
+    });
+    
+    // Center map on city
+    mainMap.setView([forecast.location.latitude, forecast.location.longitude], 11);
+    
+    // Add environmental issue markers
+    if (forecast.environmentalIssues) {
+        forecast.environmentalIssues.forEach(issue => {
+            const issueIcons = {
+                'water-pollution': '💧',
+                'air-pollution': '🏭',
+                'soil-degradation': '🌱',
+                'terrain-risk': '⛰️',
+                'groundwater-depletion': '💦',
+                'biodiversity-loss': '🦋'
+            };
+            
+            const issueColors = {
+                critical: '#c0392b',
+                high: '#e67e22',
+                moderate: '#f39c12',
+                low: '#f1c40f'
+            };
+            
+            const marker = L.marker(issue.location, {
+                icon: createCustomIcon(issueIcons[issue.type] || '⚠️', issueColors[issue.severity])
+            }).addTo(mainMap);
+            
+            marker.bindPopup(`
+                <div style="min-width: 250px;">
+                    <h4 style="color: ${issueColors[issue.severity]}; margin-bottom: 10px;">
+                        ${issueIcons[issue.type]} ${issue.description}
+                    </h4>
+                    <p><strong>Severity:</strong> ${issue.severity.toUpperCase()}</p>
+                    <p><strong>Source:</strong> ${issue.source}</p>
+                    <p><strong>Impact:</strong> ${issue.impact}</p>
+                    <div style="margin-top: 10px;">
+                        <strong>Recommendations:</strong>
+                        <ul style="margin-left: 15px; margin-top: 5px;">
+                            ${issue.recommendations.map(r => `<li>${r}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+            `);
+        });
+    }
+    
+    // Add infrastructure markers
+    const plan = forecast.infrastructurePlan;
+    
+    // Add hospitals
+    plan.hospitals.forEach(item => {
+        const marker = L.marker(item.coordinates, {
+            icon: createCustomIcon('🏥', '#e74c3c')
+        }).addTo(mainMap);
+        marker.bindPopup(`<strong>Hospital</strong>`);
+    });
+    
+    // Add fire stations
+    plan.fireStations.forEach(item => {
+        const marker = L.marker(item.coordinates, {
+            icon: createCustomIcon('🚒', '#f39c12')
+        }).addTo(mainMap);
+        marker.bindPopup(`<strong>Fire Station</strong>`);
+    });
+    
+    // Add water reservoirs
+    plan.waterReservoirs.forEach(item => {
+        const marker = L.marker(item.coordinates, {
+            icon: createCustomIcon('💧', '#3498db')
+        }).addTo(mainMap);
+        marker.bindPopup(`<strong>Water Reservoir</strong>`);
+    });
+    
+    // Add parks
+    plan.parks.forEach(item => {
+        const marker = L.marker(item.coordinates, {
+            icon: createCustomIcon('🌳', '#27ae60')
+        }).addTo(mainMap);
+        marker.bindPopup(`<strong>Park</strong>`);
+    });
+    
+    // Add drainage channels
+    plan.drainageChannels.forEach(item => {
+        const polyline = L.polyline(item.coordinates, {
+            color: '#3498db',
+            weight: 4,
+            opacity: 0.7
+        }).addTo(mainMap);
+        polyline.bindPopup(`<strong>Drainage Channel (Aryk)</strong>`);
+    });
+}
+
+// Create custom icon
+function createCustomIcon(emoji, color) {
+    return L.divIcon({
+        className: 'custom-marker',
+        html: `<div style="
+            background-color: ${color};
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        ">${emoji}</div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15]
+    });
+}
+
+// UI helper functions
+function showLoadingIndicator(message = 'Analyzing 5 years of NASA climate data...') {
+    let loader = document.getElementById('forecastLoader');
+    if (!loader) {
+        loader = document.createElement('div');
+        loader.id = 'forecastLoader';
+        loader.className = 'forecast-loader';
+        document.body.appendChild(loader);
+    }
+    loader.innerHTML = `
+        <div class="loader-content">
+            <div class="spinner"></div>
+            <p>${message}</p>
+            <p class="loader-subtext">Please wait...</p>
+        </div>
+    `;
+}
+
+function hideLoadingIndicator() {
+    const loader = document.getElementById('forecastLoader');
+    if (loader) loader.remove();
+}
+
+function showErrorMessage(message) {
+    alert(message);
+}
+
+function closeForecastPanel() {
+    const panel = document.querySelector('.forecast-panel');
+    if (panel) panel.remove();
+}
+
+function showInfraTab(category) {
+    const tabs = document.querySelectorAll('.infra-tab');
+    tabs.forEach(tab => tab.classList.remove('active'));
+    event.target.classList.add('active');
+    
+    const categories = document.querySelectorAll('.infra-category');
+    if (category === 'all') {
+        categories.forEach(cat => cat.style.display = 'block');
+    } else {
+        categories.forEach(cat => {
+            cat.style.display = cat.dataset.category === category ? 'block' : 'none';
+        });
+    }
+}
+
+// Initialize suitability analyzer
+function initializeSuitabilityAnalyzer() {
+    suitabilityAnalyzer = new SuitabilityAnalyzer();
+    console.log('Suitability Analyzer initialized');
+    
+    // Add click handler to map
+    if (mainMap) {
+        mainMap.on('click', handleMapClick);
+    }
+}
+
+// Handle map click
+async function handleMapClick(e) {
+    const lat = e.latlng.lat;
+    const lon = e.latlng.lng;
+    
+    // Determine which city we're in
+    const cityName = Math.abs(lat - 43.2) < Math.abs(lat - 51.1) ? 'Almaty' : 'Astana';
+    
+    if (analysisMode === 'single') {
+        // Single point analysis
+        showLoadingIndicator('Analyzing point...');
+        
+        const objectType = document.getElementById('objectTypeSelect').value;
+        const analysis = await suitabilityAnalyzer.analyzePoint(lat, lon, objectType, cityName);
+        
+        hideLoadingIndicator();
+        
+        // Add marker
+        clearAnalysisMarkers();
+        const marker = L.marker([lat, lon], {
+            icon: L.divIcon({
+                className: 'analysis-marker',
+                html: `<div style="
+                    background-color: ${analysis.result.color};
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 50%;
+                    border: 4px solid white;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 20px;
+                    font-weight: bold;
+                    color: white;
+                ">${Math.round(analysis.result.score)}</div>`,
+                iconSize: [40, 40],
+                iconAnchor: [20, 20]
+            })
+        }).addTo(mainMap);
+        
+        analysisMarkers.push(marker);
+        
+        // Show results
+        displaySuitabilityResults(analysis);
+        
+    } else {
+        // Compare mode - add point to list
+        selectedPoints.push({ lat, lon, cityName });
+        
+        // Add marker
+        const marker = L.marker([lat, lon], {
+            icon: L.divIcon({
+                className: 'compare-marker',
+                html: `<div style="
+                    background-color: #3498db;
+                    width: 30px;
+                    height: 30px;
+                    border-radius: 50%;
+                    border: 3px solid white;
+                    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 14px;
+                    font-weight: bold;
+                    color: white;
+                ">${selectedPoints.length}</div>`,
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
+            })
+        }).addTo(mainMap);
+        
+        analysisMarkers.push(marker);
+        
+        // Update points list
+        updatePointsList();
+    }
+}
+
+// Clear analysis markers
+function clearAnalysisMarkers() {
+    analysisMarkers.forEach(marker => mainMap.removeLayer(marker));
+    analysisMarkers = [];
+}
+
+// Set analysis mode
+function setAnalysisMode(mode) {
+    analysisMode = mode;
+    
+    // Update button states
+    document.getElementById('singleModeBtn').classList.toggle('active', mode === 'single');
+    document.getElementById('compareModeBtn').classList.toggle('active', mode === 'compare');
+    
+    // Show/hide points list
+    document.getElementById('selectedPointsList').style.display = mode === 'compare' ? 'block' : 'none';
+    
+    // Clear selections
+    if (mode === 'single') {
+        selectedPoints = [];
+        clearAnalysisMarkers();
+    }
+}
+
+// Update points list
+function updatePointsList() {
+    const container = document.getElementById('pointsContainer');
+    container.innerHTML = selectedPoints.map((point, index) => `
+        <div class="point-item">
+            <span>📍 Point ${index + 1}: ${point.cityName}</span>
+            <button onclick="removePoint(${index})" class="remove-btn">✕</button>
+        </div>
+    `).join('');
+}
+
+// Remove point
+function removePoint(index) {
+    selectedPoints.splice(index, 1);
+    if (analysisMarkers[index]) {
+        mainMap.removeLayer(analysisMarkers[index]);
+        analysisMarkers.splice(index, 1);
+    }
+    updatePointsList();
+}
+
+// Analyze selected points
+async function analyzeSelectedPoints() {
+    if (selectedPoints.length < 2) {
+        alert('Select at least 2 points for comparison');
+        return;
+    }
+    
+    showLoadingIndicator('Analyzing and comparing points...');
+    
+    const objectType = document.getElementById('objectTypeSelect').value;
+    const comparison = await suitabilityAnalyzer.comparePoints(selectedPoints, objectType);
+    
+    hideLoadingIndicator();
+    
+    // Update markers with scores
+    comparison.analyses.forEach((analysis, index) => {
+        if (analysisMarkers[index]) {
+            mainMap.removeLayer(analysisMarkers[index]);
+        }
+        
+        const marker = L.marker([analysis.location.lat, analysis.location.lon], {
+            icon: L.divIcon({
+                className: 'analysis-marker',
+                html: `<div style="
+                    background-color: ${analysis.result.color};
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 50%;
+                    border: 4px solid white;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 16px;
+                    font-weight: bold;
+                    color: white;
+                ">${Math.round(analysis.result.score)}</div>`,
+                iconSize: [40, 40],
+                iconAnchor: [20, 20]
+            })
+        }).addTo(mainMap);
+        
+        analysisMarkers[index] = marker;
+    });
+    
+    // Show comparison results
+    displayComparisonResults(comparison);
+}
+
+// Display suitability results
+function displaySuitabilityResults(analysis) {
+    // Remove existing panel
+    const existingPanel = document.querySelector('.suitability-panel');
+    if (existingPanel) existingPanel.remove();
+    
+    const panel = document.createElement('div');
+    panel.className = 'suitability-panel';
+    panel.innerHTML = `
+        <div class="suitability-header">
+            <h2>${analysis.result.category.icon} Territory Suitability Analysis</h2>
+            <button class="close-btn" onclick="closeSuitabilityPanel()">✕</button>
+        </div>
+        
+        <div class="suitability-content">
+            <!-- Location Info -->
+            <div class="location-info">
+                <p><strong>📍 Location:</strong> ${analysis.location.cityName} (${analysis.location.lat.toFixed(4)}, ${analysis.location.lon.toFixed(4)})</p>
+                <p><strong>${analysis.objectTypeInfo.icon} Object Type:</strong> ${analysis.objectTypeInfo.name}</p>
+                <p class="type-desc">${analysis.objectTypeInfo.description}</p>
+            </div>
+            
+            <!-- Score Display -->
+            <div class="score-display" style="background: linear-gradient(135deg, ${analysis.result.color}22, ${analysis.result.color}44);">
+                <div class="score-circle" style="border-color: ${analysis.result.color};">
+                    <div class="score-value" style="color: ${analysis.result.color};">${Math.round(analysis.result.score)}</div>
+                    <div class="score-label">out of 100</div>
+                </div>
+                <div class="score-category">
+                    <h3 style="color: ${analysis.result.color};">${analysis.result.category.name}</h3>
+                    <p>${analysis.result.category.en}</p>
+                </div>
+            </div>
+            
+            <!-- Components Breakdown -->
+            <div class="components-section">
+                <h3>📊 Component Breakdown</h3>
+                <div class="components-grid">
+                    ${Object.entries(analysis.result.components).map(([key, score]) => {
+                        const info = suitabilityAnalyzer.getComponentInfo(key);
+                        const weight = analysis.result.weights[key];
+                        return `
+                            <div class="component-card">
+                                <div class="component-header">
+                                    <span class="component-icon">${info.icon}</span>
+                                    <span class="component-name">${info.name}</span>
+                                    <span class="component-weight">weight: ${(weight * 100).toFixed(0)}%</span>
+                                </div>
+                                <div class="component-score">
+                                    <div class="score-bar">
+                                        <div class="score-fill" style="width: ${score}%; background: ${getScoreColor(score)};"></div>
+                                    </div>
+                                    <span class="score-text">${score.toFixed(1)}/100</span>
+                                </div>
+                                <p class="component-desc">${info.description}</p>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+            
+            <!-- Top/Bottom Factors -->
+            <div class="factors-section">
+                <div class="top-factors">
+                    <h4>✅ Strengths</h4>
+                    ${analysis.result.topFactors.map(factor => {
+                        const info = suitabilityAnalyzer.getComponentInfo(factor.name);
+                        return `<div class="factor-item good">${info.icon} ${info.name}: ${factor.score.toFixed(1)}/100</div>`;
+                    }).join('')}
+                </div>
+                ${analysis.result.bottomFactors.length > 0 ? `
+                <div class="bottom-factors">
+                    <h4>⚠️ Problem Areas</h4>
+                    ${analysis.result.bottomFactors.map(factor => {
+                        const info = suitabilityAnalyzer.getComponentInfo(factor.name);
+                        return `<div class="factor-item bad">${info.icon} ${info.name}: ${factor.score.toFixed(1)}/100</div>`;
+                    }).join('')}
+                </div>
+                ` : ''}
+            </div>
+            
+            <!-- Explanation -->
+            <div class="explanation-section">
+                <h3>💡 Recommendations and Explanation</h3>
+                <pre class="explanation-text">${analysis.explanation}</pre>
+            </div>
+            
+            <!-- Raw Data (collapsible) -->
+            <details class="raw-data-section">
+                <summary>🔬 Detailed Data</summary>
+                <div class="raw-data-grid">
+                    ${Object.entries(analysis.rawData).map(([key, value]) => `
+                        <div class="data-item">
+                            <span class="data-key">${key}:</span>
+                            <span class="data-value">${typeof value === 'number' ? value.toFixed(2) : value}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            </details>
+        </div>
+    `;
+    
+    document.body.appendChild(panel);
+}
+
+// Display comparison results
+function displayComparisonResults(comparison) {
+    const existingPanel = document.querySelector('.suitability-panel');
+    if (existingPanel) existingPanel.remove();
+    
+    const panel = document.createElement('div');
+    panel.className = 'suitability-panel';
+    panel.innerHTML = `
+        <div class="suitability-header">
+            <h2>📊 Point Comparison</h2>
+            <button class="close-btn" onclick="closeSuitabilityPanel()">✕</button>
+        </div>
+        
+        <div class="suitability-content">
+            <div class="comparison-summary">
+                <h3>Comparison Results (${comparison.analyses.length} points)</h3>
+                <p><strong>Object Type:</strong> ${comparison.analyses[0].objectTypeInfo.name}</p>
+                <p><strong>Average Score:</strong> ${comparison.average.toFixed(1)}/100</p>
+            </div>
+            
+            <div class="comparison-table-wrapper">
+                <table class="comparison-results-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Location</th>
+                            <th>Score</th>
+                            <th>Category</th>
+                            <th>H</th>
+                            <th>E</th>
+                            <th>A</th>
+                            <th>S</th>
+                            <th>I</th>
+                            <th>N</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${comparison.analyses.map((analysis, index) => `
+                            <tr style="background: ${analysis.result.color}22;">
+                                <td><strong>${index + 1}</strong></td>
+                                <td>${analysis.location.cityName}<br><small>${analysis.location.lat.toFixed(3)}, ${analysis.location.lon.toFixed(3)}</small></td>
+                                <td><strong style="color: ${analysis.result.color};">${Math.round(analysis.result.score)}</strong></td>
+                                <td>${analysis.result.category.icon} ${analysis.result.category.name}</td>
+                                <td>${analysis.result.components.H.toFixed(0)}</td>
+                                <td>${analysis.result.components.E.toFixed(0)}</td>
+                                <td>${analysis.result.components.A.toFixed(0)}</td>
+                                <td>${analysis.result.components.S.toFixed(0)}</td>
+                                <td>${analysis.result.components.I.toFixed(0)}</td>
+                                <td>${analysis.result.components.N.toFixed(0)}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="best-worst-comparison">
+                <div class="best-point">
+                    <h4>🏆 Best Point</h4>
+                    <p><strong>Score:</strong> ${Math.round(comparison.best.result.score)}/100</p>
+                    <p><strong>Location:</strong> ${comparison.best.location.cityName}</p>
+                </div>
+                <div class="worst-point">
+                    <h4>⚠️ Worst Point</h4>
+                    <p><strong>Score:</strong> ${Math.round(comparison.worst.result.score)}/100</p>
+                    <p><strong>Location:</strong> ${comparison.worst.location.cityName}</p>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(panel);
+}
+
+// Close suitability panel
+function closeSuitabilityPanel() {
+    const panel = document.querySelector('.suitability-panel');
+    if (panel) panel.remove();
+}
+
+// Get score color
+function getScoreColor(score) {
+    if (score >= 80) return '#27ae60';
+    if (score >= 60) return '#f39c12';
+    if (score >= 40) return '#e67e22';
+    return '#e74c3c';
+}
+
+// Initialize forecast data in background (don't show panel automatically)
+window.addEventListener('load', () => {
+    setTimeout(() => {
+        initializeForecastSystem();
+        initializeSuitabilityAnalyzer();
+    }, 2000);
+});
+</script>
+</body>
+</html>
